@@ -1,0 +1,228 @@
+-- ====================================
+-- CREATE DATABASE
+-- ====================================
+
+create database _jandy_peña_micaela;
+use _jandy_peña_micaela;
+
+-- ====================================
+-- TABLE CITY
+-- ====================================
+
+CREATE TABLE Riwi_City (
+    id INT AUTO_INCREMENT UNIQUE ,
+    name VARCHAR(100) NOT NULL,
+    postal_code VARCHAR(10) PRIMARY KEY NOT NULL UNIQUE
+);
+
+-- ====================================
+-- TABLE SUPPLIER
+-- ====================================
+
+CREATE TABLE Riwi_Supplier (
+    supplier_nit VARCHAR(20) PRIMARY KEY,
+    supplier_name VARCHAR(100) NOT NULL,
+    id INT AUTO_INCREMENT UNIQUE
+);
+
+-- ====================================
+-- TABLE CITY_SUPPLIER
+-- ====================================
+
+CREATE TABLE Riwi_City_Supplier (
+    id INT AUTO_INCREMENT PRIMARY KEY UNIQUE,
+    fk_city_postal_code VARCHAR(10) NOT NULL,
+    fk_supplier_nit VARCHAR(20) NOT NULL,
+
+    CONSTRAINT fk_cs_city
+        FOREIGN KEY (fk_city_postal_code)
+        REFERENCES Riwi_City(postal_code),
+
+    CONSTRAINT fk_cs_supplier
+        FOREIGN KEY (fk_supplier_nit)
+        REFERENCES Riwi_Supplier(supplier_nit)
+);
+
+-- ====================================
+-- TABLE WAREHOUSE
+-- ====================================
+
+CREATE TABLE Riwi_Warehouse (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    warehouse_name VARCHAR(100) NOT NULL,
+    fk_postal_code VARCHAR(10) NOT NULL,
+
+    CONSTRAINT fk_warehouse_city
+        FOREIGN KEY (fk_postal_code)
+        REFERENCES Riwi_City(postal_code)
+);
+
+-- ====================================
+-- TABLE CATEGORY
+-- ====================================
+
+CREATE TABLE Riwi_Category (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    category_name VARCHAR(100) NOT NULL UNIQUE
+);
+
+-- ====================================
+-- TABLE PRODUCT
+-- ====================================
+
+CREATE TABLE Riwi_Product (
+    bar_code VARCHAR(30) PRIMARY KEY,
+    id INT AUTO_INCREMENT UNIQUE,
+    product_name VARCHAR(120) NOT NULL,
+    unit_price DECIMAL(10,2) NOT NULL,
+    category_id INT NOT NULL,
+
+    CONSTRAINT fk_product_category
+        FOREIGN KEY (category_id)
+        REFERENCES Riwi_Category(id)
+);
+
+-- ====================================
+-- TABLE WAREHOUSE_PRODUCT
+-- ====================================
+
+CREATE TABLE Riwi_Warehouse_Product (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    fk_warehouse_id INT NOT NULL,
+    fk_product_bar_code VARCHAR(30) NOT NULL,
+
+    CONSTRAINT fk_wp_warehouse
+        FOREIGN KEY (fk_warehouse_id)
+        REFERENCES Riwi_Warehouse(id),
+
+    CONSTRAINT fk_wp_product
+        FOREIGN KEY (fk_product_bar_code)
+        REFERENCES Riwi_Product(bar_code),
+
+    CONSTRAINT uq_warehouse_product
+        UNIQUE (fk_warehouse_id, fk_product_bar_code)
+);
+
+-- ====================================
+-- TABLE PURCHASE
+-- ====================================
+
+CREATE TABLE Riwi_Purchase (
+    id INT AUTO_INCREMENT UNIQUE,
+    purchase_order VARCHAR(50) PRIMARY KEY NOT NULL,
+    quantity INT NOT NULL,
+    fk_product_id INT NOT NULL,
+    fk_supplier_nit VARCHAR(20) NOT NULL,
+
+    CONSTRAINT fk_purchase_wp
+        FOREIGN KEY (fk_product_id)
+        REFERENCES Riwi_Product(id),
+	
+    CONSTRAINT fk_purchase_supplier
+        FOREIGN KEY (fk_supplier_nit)
+        REFERENCES Riwi_Supplier(supplier_nit)
+);
+
+-- ====================================
+-- TABLE MOVEMENT
+-- ====================================
+
+CREATE TABLE Riwi_Movement (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    movement_type ENUM('IN','OUT') NOT NULL,
+    movement_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fk_product_id INT NOT NULL,
+
+    CONSTRAINT fk_movement_wp
+        FOREIGN KEY (fk_product_id)
+        REFERENCES Riwi_Product(id)
+        
+);
+
+-- ====================================
+-- QUERIES TO INSERT VALUES
+-- ====================================
+
+INSERT INTO Riwi_City (name, postal_code) VALUES 
+('Santa Marta', '470001'),
+('Cartagena', '130001'),
+('Barranquilla', '080001');
+
+
+INSERT INTO Riwi_Warehouse (warehouse_name, fk_postal_code) VALUES 
+('Bodega Costa', '470001'),
+('Centro Logistico Norte', '130001'),
+('Bodega Central', '080001');
+
+INSERT INTO Riwi_Category (category_name) VALUES 
+('Herramienta'),
+('Consumible'),
+('Elementos Proteccion'),
+('Consumibles'),
+('Herramientas');
+
+INSERT INTO Riwi_Product (bar_code, product_name, unit_price, category_id) VALUES 
+('PROD-DISCO4.5', 'Disco de Corte 4.5', 115388.00, 1),
+('PROD-E6013', 'Electrodo E6013', 35506.00, 2),
+('PROD-NITRILO', 'Guantes de Nitrilo', 14290.00, 3),
+('PROD-SOLDADURA', 'Soldadura E6013', 43746.00, 4),
+('PROD-CASCO', 'Casco Industrial', 108802.00, 3);
+
+INSERT INTO Riwi_Warehouse_Product (fk_warehouse_id, fk_product_bar_code) VALUES 
+(1, 'PROD-DISCO4.5'),
+(1, 'PROD-E6013'),
+(1, 'PROD-NITRILO'),
+(2, 'PROD-NITRILO'),
+(3, 'PROD-E6013'),
+(3, 'PROD-DISCO4.5'),
+(3, 'PROD-SOLDADURA'),
+(3, 'PROD-NITRILO'),
+(2, 'PROD-DISCO4.5'),
+(1, 'PROD-CASCO'),
+(2, 'PROD-E6013');
+
+INSERT INTO Riwi_Supplier (supplier_nit, supplier_name) VALUES 
+('900.123.456-1', 'Aceros del Norte S.A.S'),
+('900.123.456-2', 'INDUSTRIALES SAS'),
+('900.123.456-3', 'Suministros Global SAS');
+
+INSERT INTO Riwi_Purchase (purchase_order, quantity, fk_product_id, fk_supplier_nit) VALUES 
+('PO-1049', 148, 1, '900.123.456-1'),
+('PO-1041', 27, 2, '900.123.456-1'), 
+('PO-1022', 70, 3, '900.123.456-2'),
+('PO-1075', 160, 3, '900.123.456-1'),
+('PO-1091', 40, 2, '900.123.456-2'),
+('PO-1059', 33, 4, '900.123.456-1'),
+('PO-1035', 119, 3, '900.123.456-2'),
+('PO-1032', 185, 3, '900.123.456-1'),
+('PO-1009', 87, 2, '900.123.456-3'),
+('PO-1040', 175, 3, '900.123.456-1'),
+('PO-1023', 199, 1, '900.123.456-1'),
+('PO-1029', 131, 3, '900.123.456-2'),
+('PO-1094', 124, 1, '900.123.456-2'),
+('PO-1034', 61, 1, '900.123.456-3'),
+('PO-1043', 169, 1, '900.123.456-2'),
+('PO-1083', 192, 5, '900.123.456-1'),
+('PO-1036', 78, 2, '900.123.456-1');
+
+INSERT INTO Riwi_Movement (movement_type, fk_product_id) VALUES 
+('OUT', 1),
+('IN', 2),
+('IN', 3),
+('IN', 3),
+('OUT', 2),
+('OUT', 1),
+('OUT', 4),
+('OUT', 3),
+('IN', 3),
+('OUT', 2),
+('IN', 3),
+('OUT', 1),
+('OUT', 3),
+('OUT', 1),
+('OUT', 1),
+('IN', 1),
+('OUT', 1),
+('OUT', 5),
+('OUT', 2);
+
